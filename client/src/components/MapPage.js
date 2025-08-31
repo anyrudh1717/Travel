@@ -16,6 +16,8 @@ import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 
+import './MapPage.css';
+
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconRetinaUrl: markerIcon2x,
@@ -23,7 +25,7 @@ L.Icon.Default.mergeOptions({
   shadowUrl: markerShadow,
 });
 
-const MAPTILER_KEY = 'api';
+const MAPTILER_KEY = '';
 const DEFAULT_COORDS = [12.9716, 77.5946]; // Bengaluru
 
 function RecenterMap({ lat, lng }) {
@@ -37,9 +39,10 @@ function ClickHandler({ setMarker, activeField, setInputs }) {
     async click(e) {
       const { lat, lng } = e.latlng;
       try {
-        const res = await axios.get(`https://api.maptiler.com/geocoding/${lng},${lat}.json`, {
-          params: { key: MAPTILER_KEY },
-        });
+        const res = await axios.get(
+          `https://api.maptiler.com/geocoding/${lng},${lat}.json`,
+          { params: { key: MAPTILER_KEY } }
+        );
         const placeName = res.data.features[0]?.place_name || 'Selected location';
         setMarker(prev => ({
           ...prev,
@@ -60,19 +63,15 @@ function ClickHandler({ setMarker, activeField, setInputs }) {
 const MapPage = () => {
   const navigate = useNavigate();
   const [activeField, setActiveField] = useState('source');
-  const [inputs, setInputs] = useState({ source: '', destination: '' });
+  const [inputs, setInputs] = useState({ source: '', destination: '', startDate: '', endDate: '' });
   const [markers, setMarkers] = useState({
     source: { coords: DEFAULT_COORDS, label: 'Bengaluru' },
     destination: null
   });
 
-  const handleInputChange = (field) => (e) => {
-    setInputs({ ...inputs, [field]: e.target.value });
-  };
-
-  const handleSearch = (field) => async (e) => {
-    e.preventDefault();
+  const updateMarker = async (field) => {
     const query = inputs[field];
+    if (!query) return;
     try {
       const res = await axios.get(`https://api.maptiler.com/geocoding/${query}.json`, {
         params: { key: MAPTILER_KEY }
@@ -88,81 +87,101 @@ const MapPage = () => {
     }
   };
 
+  const handleInputChange = (field) => (e) => {
+    setInputs({ ...inputs, [field]: e.target.value });
+  };
+
   return (
-    <div className="page-container">
-      <h2>Select Source & Destination</h2>
+    <div className="mappage-wrapper">
+      <header className="header-bar">
+        <h1>M A R C O P O L O</h1>
+      </header>
 
-      <form onSubmit={handleSearch(activeField)} style={{ marginBottom: '20px' }}>
-        <div style={{ marginBottom: '10px' }}>
-          <input
-            type="text"
-            placeholder="Source location"
-            value={inputs.source}
-            onChange={handleInputChange('source')}
-            onFocus={() => setActiveField('source')}
-            style={{ padding: '8px', width: '250px', marginRight: '10px' }}
-          />
-          <button type="submit" className="button" onClick={handleSearch('source')}>
-            Set Source
-          </button>
-        </div>
+      <div className="mappage-container">
+        <aside className="sidebar">
+          
 
-        <div>
-          <input
-            type="text"
-            placeholder="Destination location"
-            value={inputs.destination}
-            onChange={handleInputChange('destination')}
-            onFocus={() => setActiveField('destination')}
-            style={{ padding: '8px', width: '250px', marginRight: '10px' }}
-          />
-          <button type="submit" className="button green" onClick={handleSearch('destination')}>
-            Set Destination
-          </button>
-        </div>
-      </form>
+          <div className="map-form">
+            <input
+              type="text"
+              placeholder="Source location"
+              value={inputs.source}
+              onChange={handleInputChange('source')}
+              onFocus={() => setActiveField('source')}
+              onBlur={() => updateMarker('source')}
+            />
 
-      <div style={{ height: '400px' }}>
-        <MapContainer center={DEFAULT_COORDS} zoom={6} style={{ height: '100%', width: '100%' }}>
-          <TileLayer
-            url={`https://api.maptiler.com/maps/streets/256/{z}/{x}/{y}.png?key=${MAPTILER_KEY}`}
-            attribution='&copy; <a href="https://www.maptiler.com/">MapTiler</a>'
-          />
+            <input
+              type="text"
+              placeholder="Destination location"
+              value={inputs.destination}
+              onChange={handleInputChange('destination')}
+              onFocus={() => setActiveField('destination')}
+              onBlur={() => updateMarker('destination')}
+            />
 
-          <ClickHandler setMarker={setMarkers} activeField={activeField} setInputs={setInputs} />
+            <input
+              type="date"
+              placeholder="Start Date"
+              value={inputs.startDate}
+              onChange={handleInputChange('startDate')}
+            />
 
-          {markers.source && (
-            <>
-              <Marker position={markers.source.coords}>
-                <Popup>Source: {markers.source.label}</Popup>
-              </Marker>
-              <RecenterMap lat={markers.source.coords[0]} lng={markers.source.coords[1]} />
-            </>
-          )}
-          {markers.destination && (
-            <Marker position={markers.destination.coords}>
-              <Popup>Destination: {markers.destination.label}</Popup>
-            </Marker>
-          )}
-        </MapContainer>
-      </div>
+            <input
+              type="date"
+              placeholder="End Date"
+              value={inputs.endDate}
+              onChange={handleInputChange('endDate')}
+            />
+          </div>
 
-      {/* Navigate to planner page with selected locations */}
-      <button
-        className="button"
-        style={{ marginTop: '20px' }}
-        disabled={!markers.source || !markers.destination}
-        onClick={() =>
-          navigate('/planner', {
-            state: {
-              source: markers.source?.label || '',
-              destination: markers.destination?.label || ''
+          <button
+            className="button plan-btn"
+            disabled={
+              !markers.source || !markers.destination || !inputs.startDate || !inputs.endDate
             }
-          })
-        }
-      >
-        Plan Trip
-      </button>
+            onClick={() =>
+              navigate('/planner', {
+                state: {
+                  source: markers.source?.label || '',
+                  destination: markers.destination?.label || '',
+                  startDate: inputs.startDate,
+                  endDate: inputs.endDate
+                }
+              })
+            }
+          >
+            Plan Trip
+          </button>
+        </aside>
+
+        <main className="main-content">
+          <div className="mapbox">
+            <MapContainer center={DEFAULT_COORDS} zoom={6} className="map-container">
+              <TileLayer
+                url={`https://api.maptiler.com/maps/streets/256/{z}/{x}/{y}.png?key=${MAPTILER_KEY}`}
+                attribution='&copy; <a href="https://www.maptiler.com/">MapTiler</a>'
+              />
+
+              <ClickHandler setMarker={setMarkers} activeField={activeField} setInputs={setInputs} />
+
+              {markers.source && (
+                <>
+                  <Marker position={markers.source.coords}>
+                    <Popup>Source: {markers.source.label}</Popup>
+                  </Marker>
+                  <RecenterMap lat={markers.source.coords[0]} lng={markers.source.coords[1]} />
+                </>
+              )}
+              {markers.destination && (
+                <Marker position={markers.destination.coords}>
+                  <Popup>Destination: {markers.destination.label}</Popup>
+                </Marker>
+              )}
+            </MapContainer>
+          </div>
+        </main>
+      </div>
     </div>
   );
 };

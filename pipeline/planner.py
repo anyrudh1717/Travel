@@ -37,7 +37,7 @@ date_heading_guide = "\n".join([f"Day {i+1} ({label}):" for i, label in enumerat
 # Initialize LLM
 llm = LLM(
     model="groq/llama3-8b-8192",
-    api_key="api"
+    api_key=""
 )
 
 # Single Merged Agent

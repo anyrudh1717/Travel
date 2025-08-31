@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import './itineraryform.css';
 import '../App.css';
+import { useLocation } from 'react-router-dom';
 
 const ItineraryForm = ({
   startLocation,
@@ -14,6 +15,19 @@ const ItineraryForm = ({
   handleSubmit,
   itinerary
 }) => {
+  const location = useLocation();
+
+  // Pre-fill form if navigated from MapPage
+  useEffect(() => {
+    if (location.state) {
+      const { source, destination, startDate, endDate } = location.state;
+      if (source) setStartLocation(source);
+      if (destination) setDestination(destination);
+      if (startDate) setStartDate(startDate);
+      if (endDate) setEndDate(endDate);
+    }
+  }, [location.state, setStartLocation, setDestination, setStartDate, setEndDate]);
+
   const [loading, setLoading] = useState(false);
   const [localItinerary, setLocalItinerary] = useState('');
   const [typedLines, setTypedLines] = useState([]);
@@ -79,7 +93,7 @@ const ItineraryForm = ({
   return (
     <div className="App">
       <div className="header-bar">
-        <h1>M A R C O     P O L O</h1> 
+        <h1>M A R C O P O L O</h1>
       </div>
 
       <div className="layout">
